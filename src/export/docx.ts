@@ -50,6 +50,7 @@ import { defaultStyle, type ExportStyle } from "./style.ts";
 import { imageInfo } from "../images.ts";
 import { footnoteLabel, footnoteNumbers } from "../preview/footnoteSyntax.ts";
 import { texOf } from "../preview/math.ts";
+import { wikiParts } from "../preview/wikiLinkSyntax.ts";
 import { diagramKey, mermaidSource } from "../preview/mermaid.ts";
 import { between, definitions, exportParser, linkParts, rowCells, tableAligns } from "./tree.ts";
 
@@ -475,7 +476,7 @@ export function buildDocument(
         return alt ? [run(f, alt, { italics: true })] : [];
       }
       case "WikiLink": {
-        const [target, shown] = slice(node.from + 2, node.to - 2).split("|");
+        const { target, shown } = wikiParts(slice(node.from + 2, node.to - 2));
         return [run(f, (shown ?? target.replace(/#/, " › ")).trim())];
       }
       case "FootnoteRef": {

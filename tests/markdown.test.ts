@@ -6,7 +6,8 @@ import { Packer } from "docx";
 import JSZip from "jszip";
 import { searchRegex, searchText } from "../src/search.ts";
 import { anchorLine, linkAt, resolveWiki, slug } from "../src/links.ts";
-import { wikiLinkSyntax } from "../src/preview/wikiLinkSyntax.ts";
+import { wikiLinkSyntax, wikiParts } from "../src/preview/wikiLinkSyntax.ts";
+import { renderInline, splitRow } from "../src/preview/table.ts";
 import { imageInfo, imagePath, imageSources } from "../src/images.ts";
 import { buildDocument } from "../src/export/docx.ts";
 import { markdownToHtml } from "../src/export/html.ts";
@@ -298,5 +299,22 @@ describe("Mermaid diagrams", () => {
     expect(html).toContain('<div class="diagram"><img src="data:image/svg+xml;base64,');
     expect(html).not.toContain("A --&gt; B");
     expect(markdownToHtml(md)).toContain('<pre><code class="language-mermaid">graph LR');
+  });
+});
+
+describe("wiki-links in tables", () => {
+  it("render in cells, the pipe before the shown text escaped", () => {
+    expect(renderInline("[[Note]] and [[Note#Part]]")).toBe('<a class="md-wiki">Note</a> and <a class="md-wiki">Note#Part</a>');
+    expect(renderInline("[[Other\\|shown]]")).toBe('<a class="md-wiki">shown</a>');
+    expect(splitRow("| [[Other\\|shown]] | b |")).toEqual(["[[Other\\|shown]]", "b"]);
+  });
+
+  it("export and open with the escaped pipe left out of the target", () => {
+    expect(wikiParts("Other\\|shown")).toEqual({ target: "Other", shown: "shown" });
+    expect(wikiParts("Other|shown")).toEqual({ target: "Other", shown: "shown" });
+    const html = markdownToHtml("| A | B |\n|---|---|\n| [[Note]] | [[Other\\|shown]] |\n");
+    expect(html).toContain('<td><a class="wiki" href="Note.md">Note</a></td><td><a class="wiki" href="Other.md">shown</a></td>');
+    const text = "| A |\n|---|\n| [[Other\\|shown]] |\n";
+    expect(at(text, "shown")).toEqual({ kind: "wiki", name: "Other", anchor: "" });
   });
 });

@@ -4,6 +4,7 @@
 import type { EditorState } from "@codemirror/state";
 import { syntaxTree } from "@codemirror/language";
 import { headings } from "./outline.ts";
+import { wikiParts } from "./preview/wikiLinkSyntax.ts";
 
 export type LinkTarget =
   /** A web or mail address, for the system to open. */
@@ -39,7 +40,7 @@ export function linkAt(state: EditorState, pos: number): LinkTarget | null {
       return { kind: "footnote", label: /\[\^([^\]\s]+)\]/.exec(state.sliceDoc(node.from, node.to))?.[1] ?? "", note: node.name !== "FootnoteRef" };
     }
     if (node.name === "WikiLink") {
-      const inner = state.sliceDoc(node.from + 2, node.to - 2).split("|")[0];
+      const inner = wikiParts(state.sliceDoc(node.from + 2, node.to - 2)).target;
       const hash = inner.indexOf("#");
       return { kind: "wiki", name: (hash < 0 ? inner : inner.slice(0, hash)).trim(), anchor: hash < 0 ? "" : inner.slice(hash + 1).trim() };
     }

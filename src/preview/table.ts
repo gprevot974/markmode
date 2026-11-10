@@ -2,6 +2,8 @@
 // one row at a time with the column widths of the whole table, so that each
 // line of the source can show as rendered or raw on its own.
 
+import { wikiParts } from "./wikiLinkSyntax.ts";
+
 /** Where each cell's text is in a row's source, without its padding. */
 function cellSpans(row: string): { from: number; to: number }[] {
   let start = 0;
@@ -79,7 +81,7 @@ function alignOf(sep: string): Align {
 const escapeHtml = (s: string) =>
   s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
-/** Bold, italic, code, strikethrough and links; enough for table cells. */
+/** Bold, italic, code, strikethrough, links and wiki-links; enough for table cells. */
 export function renderInline(md: string): string {
   const codes: string[] = [];
   let html = escapeHtml(md).replace(/`([^`]+)`/g, (_, c: string) => {
@@ -90,6 +92,11 @@ export function renderInline(md: string): string {
     .replace(/\*\*([^*]+)\*\*|__([^_]+)__/g, (_, a?: string, b?: string) => `<strong>${a ?? b}</strong>`)
     .replace(/\*([^*]+)\*|\b_([^_]+)_\b/g, (_, a?: string, b?: string) => `<em>${a ?? b}</em>`)
     .replace(/~~([^~]+)~~/g, "<del>$1</del>")
+    // Wiki-links show as the editor shows them outside tables: the target, or the shown text.
+    .replace(/\[\[([^[\]\n]+?)\]\]/g, (_, inner: string) => {
+      const { target, shown } = wikiParts(inner);
+      return `<a class="md-wiki">${(shown ?? target).trim()}</a>`;
+    })
     .replace(/\[([^\]]+)\]\(([^)\s]+)[^)]*\)/g, '<a href="$2">$1</a>')
     .replace(/\\\|/g, "|");
   return html.replace(/\u0000(\d+)\u0000/g, (_, i: string) => codes[Number(i)]);

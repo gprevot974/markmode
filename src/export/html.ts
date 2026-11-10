@@ -13,6 +13,7 @@ import { fitWidths, parseDirective, parseWidths, widthsLineAbove } from "../dire
 import { frontMatter } from "../frontmatter.ts";
 import { footnoteLabel, footnoteNumbers } from "../preview/footnoteSyntax.ts";
 import { texOf } from "../preview/math.ts";
+import { wikiParts } from "../preview/wikiLinkSyntax.ts";
 import { diagramKey, mermaidSource } from "../preview/mermaid.ts";
 import { slug } from "../links.ts";
 import { imageType } from "../images.ts";
@@ -155,7 +156,7 @@ export function markdownToHtml(src: string, style: ExportStyle = defaultStyle(),
         return `<img src="${escape(url)}" alt="${escape(alt)}"${title}>`;
       }
       case "WikiLink": {
-        const [target, shown] = slice(node.from + 2, node.to - 2).split("|");
+        const { target, shown } = wikiParts(slice(node.from + 2, node.to - 2));
         const hash = target.indexOf("#");
         const name = (hash < 0 ? target : target.slice(0, hash)).trim();
         const anchor = hash < 0 ? "" : `#${slug(target.slice(hash + 1))}`;

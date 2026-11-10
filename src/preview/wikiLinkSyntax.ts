@@ -6,6 +6,17 @@ import type { MarkdownConfig } from "@lezer/markdown";
 
 const OPEN = 91; // [
 
+/**
+ * A wiki-link's target and shown text, from what is between its brackets. In
+ * a table the `|` before the shown text is escaped, `[[note\|shown]]`, as
+ * Obsidian writes it, so it does not end the cell.
+ */
+export function wikiParts(inner: string): { target: string; shown: string | null } {
+  const bar = inner.indexOf("|");
+  if (bar < 0) return { target: inner, shown: null };
+  return { target: inner.slice(0, inner[bar - 1] === "\\" ? bar - 1 : bar), shown: inner.slice(bar + 1) };
+}
+
 export const wikiLinkSyntax: MarkdownConfig = {
   defineNodes: ["WikiLink", "WikiLinkMark"],
   parseInline: [
