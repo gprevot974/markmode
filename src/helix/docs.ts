@@ -154,6 +154,7 @@ export const commandDocs: Record<string, string> = {
 
   delete_word_backward: "Delete previous word",
   kill_to_line_start: "Delete till start of line",
+  insert_tab: "Insert spaces to the next indent stop",
 };
 
 /** Titles of the minor modes, by the key path that opens them. */

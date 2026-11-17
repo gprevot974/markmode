@@ -222,6 +222,8 @@ export const insertKeys: KeyTrie = {
   "A-backspace": "delete_word_backward",
   "C-u": "kill_to_line_start",
   "C-x": "completion",
+  tab: "insert_tab",
+  "S-tab": "unindent",
 };
 
 /** Deep-merges user bindings over defaults, like Helix does with config.toml. */

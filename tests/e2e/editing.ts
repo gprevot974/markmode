@@ -62,6 +62,23 @@ export default async function ({ page, type, press, ev, check, restart }: Harnes
   check("gw keeps line heights", JSON.stringify(before) === JSON.stringify(await geometry()), { before, after: await geometry() });
   await press("Escape");
 
+  // Tab in insert mode types spaces to the next indent stop and keeps focus.
+  const firstLine = () => ev(() => ({ line: app.view.state.doc.line(1).text, focused: app.view.hasFocus }));
+  const original = (await firstLine()).line;
+  await type("ggO");
+  await press("Tab");
+  await type("a");
+  await press("Tab");
+  const tabbed = await firstLine();
+  await press("Shift+Tab");
+  await type("b");
+  const untabbed = await firstLine();
+  await press("Escape");
+  await type("xd");
+  check("Tab in insert mode inserts spaces and keeps focus", tabbed.line === "  a " && tabbed.focused, tabbed);
+  check("Shift-Tab in insert mode unindents the line and keeps focus", untabbed.line === "a b" && untabbed.focused, untabbed);
+  check("the scratch line is gone", (await firstLine()).line === original, await firstLine());
+
   // Windows
   await type(" w");
   const info = await ev(() => document.getElementById("infobox")!.innerText);

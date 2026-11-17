@@ -9,6 +9,7 @@ import {
   type Text,
   Transaction,
   type StateEffect,
+  countColumn,
 } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
 import { syntaxTree } from "@codemirror/language";
@@ -902,6 +903,22 @@ const killToLineStart = deleteBackwardTo((pos, _t, doc) => {
   return pos === line.from ? Math.max(0, pos - 1) : line.from;
 });
 
+// Spaces, not a tab character: Markdown reads a tab as up to four columns,
+// which can turn a nested list item into a code block.
+const insertTab: Command = ({ view }) => {
+  const { tabSize } = view.state;
+  edit(
+    view,
+    (r, _t, doc) => {
+      const line = doc.lineAt(r.from);
+      const column = countColumn(line.text.slice(0, r.from - line.from), tabSize);
+      const insert = " ".repeat(INDENT.length - (column % INDENT.length));
+      return { changes: { from: r.from, to: r.to, insert }, range: EditorSelection.cursor(r.from + insert.length) };
+    },
+    { isolate: "none", userEvent: "input.type" },
+  );
+};
+
 /** A motion that jumps: the selection before it goes in the jumplist, as in Helix. */
 function jumping(cmd: Command): Command {
   return (ctx) => {
@@ -1080,6 +1097,7 @@ export const commands: Record<string, Command> = {
   // Insert mode
   delete_word_backward: deleteWordBackward,
   kill_to_line_start: killToLineStart,
+  insert_tab: insertTab,
 };
 
 for (const name of [
