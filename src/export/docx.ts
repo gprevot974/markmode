@@ -755,26 +755,33 @@ export function buildDocument(
             },
           },
         },
-        footers: {
-          default: new Footer({
-            children: [
-              new Paragraph({
-                style: "FooterLine",
-                spacing: { before: 100 },
-                border: {
-                  top: { style: BorderStyle.SINGLE, size: 4, color: look.color("rule"), space: 6 },
-                },
-                tabStops: [{ type: "right", position: CONTENT_W }],
-                children: [
-                  new TextRun({ text: footerText, font: look.font("body"), size: look.size("footer"), color: look.color("muted"), bold: false }),
-                  new TextRun({ text: "\t", font: look.font("body"), size: look.size("footer") }),
-                  // Formatted by the FooterLine style: the field run itself carries none.
-                  new SimpleField("PAGE", "1"),
-                ],
-              }),
-            ],
-          }),
-        },
+        // The footer: the document's footer text, then the page number at the
+        // right (rules.page-numbers), under a line (rules.footer-rule).
+        footers:
+          footerText || look.rule("page-numbers")
+            ? {
+                default: new Footer({
+                  children: [
+                    new Paragraph({
+                      style: "FooterLine",
+                      spacing: { before: 100 },
+                      border: look.rule("footer-rule") ? { top: { style: BorderStyle.SINGLE, size: 4, color: look.color("rule"), space: 6 } } : undefined,
+                      tabStops: [{ type: "right", position: CONTENT_W }],
+                      children: [
+                        new TextRun({ text: footerText, font: look.font("body"), size: look.size("footer"), color: look.color("muted"), bold: false }),
+                        ...(look.rule("page-numbers")
+                          ? [
+                              new TextRun({ text: "\t", font: look.font("body"), size: look.size("footer") }),
+                              // Formatted by the FooterLine style: the field run itself carries none.
+                              new SimpleField("PAGE", "1"),
+                            ]
+                          : []),
+                      ],
+                    }),
+                  ],
+                }),
+              }
+            : undefined,
         children,
       },
     ],

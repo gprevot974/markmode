@@ -92,6 +92,8 @@ export const FIELDS: Field[] = [
   f("rules", "total-rows", "text", "Table rows holding bold text that starts with this word are total rows; empty for none"),
   f("rules", "table-bands", "boolean", "Every other body row of a table gets colors.table-band"),
   f("rules", "heading-rules", "boolean", "A line under `##` headings, in colors.rule"),
+  f("rules", "page-numbers", "boolean", "Page numbers at the bottom right of every page. Without them, a page has a footer only if the document sets `footer:` in its front matter"),
+  f("rules", "footer-rule", "boolean", "A line over the footer, in colors.rule"),
 ];
 
 export const fieldKey = (field: Field) => `${field.section}.${field.name}`;
@@ -147,6 +149,8 @@ const DEFAULT: ExportStyle = {
   "rules.total-rows": "Total",
   "rules.table-bands": true,
   "rules.heading-rules": true,
+  "rules.page-numbers": true,
+  "rules.footer-rule": true,
 };
 
 /** The built-in styles, as the changes each makes to the default. */

@@ -355,12 +355,16 @@ function css(style: ExportStyle, footer: string): string {
   const page = PAGE[style["page.size"] as keyof typeof PAGE] ?? PAGE.letter;
   const measure = page.width - (style["page.margin-left"] as number) - (style["page.margin-right"] as number);
   const on = (name: string) => !!style[`rules.${name}`];
+  // The printed footer: the footer text, the page number at the right (rules.page-numbers), under a line (rules.footer-rule).
+  const box = `font: ${pt("footer")} ${fontStack(style["fonts.body"] as string)}; color: ${c("muted")};${on("footer-rule") ? ` border-top: 0.5pt solid ${c("rule")};` : ""} vertical-align: top; padding-top: 4pt;`;
+  const margins = [
+    footer || on("page-numbers") ? `  @bottom-left { content: ${cssString(footer)}; ${box} }\n` : "",
+    on("page-numbers") ? `  @bottom-right { content: counter(page); ${box} }\n` : "",
+  ].join("");
   return `@page {
   size: ${page.size};
   margin: ${inch("top")} ${inch("right")} ${inch("bottom")} ${inch("left")};
-  @bottom-left { content: ${cssString(footer)}; font: ${pt("footer")} ${fontStack(style["fonts.body"] as string)}; color: ${c("muted")}; border-top: 0.5pt solid ${c("rule")}; vertical-align: top; padding-top: 4pt; }
-  @bottom-right { content: counter(page); font: ${pt("footer")} ${fontStack(style["fonts.body"] as string)}; color: ${c("muted")}; border-top: 0.5pt solid ${c("rule")}; vertical-align: top; padding-top: 4pt; }
-}
+${margins}}
 :root { color-scheme: light; }
 html { background: #e8e8eb; }
 body { margin: 0; padding: 2rem 1rem; font: ${pt("body")}/1.45 ${fontStack(style["fonts.body"] as string)}; color: ${c("text")}; }

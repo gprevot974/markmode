@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { Packer } from "docx";
 import JSZip from "jszip";
 import { buildDocument } from "../src/export/docx.ts";
+import { markdownToHtml } from "../src/export/html.ts";
 import { FIELDS, defaultStyle, fieldKey, parseStyleFile, starterStyle } from "../src/export/style.ts";
 import { configuredStyle, listStyles, resolveStyle, setConfiguredStyle, type StyleFs } from "../src/export/styles.ts";
 import { exportReference } from "../src/export/reference.ts";
@@ -150,6 +151,30 @@ describe("docx export with a style", () => {
     expect((await parts("# T\n\n## Sub\n")).document).toContain(subtitle);
     expect((await parts("---\nsubtitle: false\n---\n# T\n\n## Sub\n")).document).not.toContain(subtitle);
     expect((await parts("# T\n\n## Sub\n", { ...defaultStyle(), "rules.subtitle": false })).document).not.toContain(subtitle);
+  });
+
+  it("leaves out the page numbers, the line over the footer, or the whole footer", async () => {
+    const line = `w:top w:val="single"`;
+    const { footer } = await parts("Text.\n");
+    expect(footer).toContain("PAGE");
+    expect(footer).toContain(line);
+    expect(markdownToHtml("Text.\n")).toContain("@bottom-right { content: counter(page);");
+
+    const noLine = { ...defaultStyle(), "rules.footer-rule": false };
+    expect((await parts("Text.\n", noLine)).footer).not.toContain(line);
+    expect(markdownToHtml("Text.\n", noLine)).not.toMatch(/@bottom-right {[^}]*border-top/);
+
+    const noNumbers = { ...defaultStyle(), "rules.page-numbers": false };
+    const zip = await JSZip.loadAsync(await Packer.toBuffer(buildDocument("Text.\n", noNumbers)));
+    expect(zip.file("word/footer1.xml")).toBeNull();
+    expect(markdownToHtml("Text.\n", noNumbers)).not.toContain("@bottom");
+    // A footer the document asks for stays, without the number.
+    const own = await parts("---\nfooter: Draft\n---\n\nText.\n", noNumbers);
+    expect(own.footer).toContain("Draft");
+    expect(own.footer).not.toContain("PAGE");
+    const html = markdownToHtml("---\nfooter: Draft\n---\n\nText.\n", noNumbers);
+    expect(html).toContain('@bottom-left { content: "Draft";');
+    expect(html).not.toContain("@bottom-right");
   });
 });
 

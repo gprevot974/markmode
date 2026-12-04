@@ -640,6 +640,8 @@ How markdown turns into styled Word elements.
 | `total-rows` | `"Total"` | Table rows holding bold text that starts with this word are total rows; empty for none |
 | `table-bands` | `true` | Every other body row of a table gets colors.table-band |
 | `heading-rules` | `true` | A line under `##` headings, in colors.rule |
+| `page-numbers` | `true` | Page numbers at the bottom right of every page. Without them, a page has a footer only if the document sets `footer:` in its front matter |
+| `footer-rule` | `true` | A line over the footer, in colors.rule |
 
 <!-- /export-reference -->
 
