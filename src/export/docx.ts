@@ -52,7 +52,7 @@ import { footnoteLabel, footnoteNumbers } from "../preview/footnoteSyntax.ts";
 import { texOf } from "../preview/math.ts";
 import { wikiParts } from "../preview/wikiLinkSyntax.ts";
 import { diagramKey, mermaidSource } from "../preview/mermaid.ts";
-import { between, definitions, exportParser, linkParts, rowCells, tableAligns } from "./tree.ts";
+import { between, definitions, exportParser, isLineBlock, linkParts, rowCells, tableAligns } from "./tree.ts";
 
 type Alignment = (typeof AlignmentType)[keyof typeof AlignmentType];
 
@@ -106,6 +106,8 @@ interface RunOpts {
   boldColor?: string;
   /** Where the text starts, for labels. */
   leadAt?: number;
+  /** Line breaks in the source are line breaks, not spaces (rules.line-blocks). */
+  lines?: boolean;
 }
 
 /** A run's formatting, as it builds up through nested emphasis. */
@@ -399,8 +401,15 @@ export function buildDocument(
 
   function inline(node: SyntaxNode, from: number, to: number, f: Format, opts: RunOpts): ParagraphChild[] {
     const out: ParagraphChild[] = [];
-    // Line breaks within a paragraph are spaces.
+    // Line breaks within a paragraph are spaces, but in a block of short lines.
     const plain = (s: string) => {
+      if (opts.lines) {
+        s.split(/[ \t]*\n[ \t]*/).forEach((t, i) => {
+          if (i) out.push(run(f, "", { break: 1 }));
+          if (t) out.push(run(f, t));
+        });
+        return;
+      }
       const t = s.replace(/[ \t]*\n[ \t]*/g, " ");
       if (t) out.push(run(f, t));
     };
@@ -597,7 +606,8 @@ export function buildDocument(
       }
       return;
     }
-    children.push(paragraph(runs(node, node.from, node.to, textOpts(place, node.from)), place, o));
+    const lines = !!look.rule("line-blocks") && isLineBlock(slice(node.from, node.to));
+    children.push(paragraph(runs(node, node.from, node.to, { ...textOpts(place, node.from), lines }), place, o));
   }
 
   /**
@@ -624,7 +634,7 @@ export function buildDocument(
           // A task's box stands where the bullet would, the text at the same indent.
           children.push(
             new Paragraph({
-              children: [...box, ...runs(part, from, part.to, textOpts(place, from))],
+              children: [...box, ...runs(part, from, part.to, { ...textOpts(place, from), lines: !!look.rule("line-blocks") && isLineBlock(slice(from, part.to)) })],
               numbering: marker ? undefined : ordered ? { reference: "numbers", level, instance } : { reference: "bullets", level },
               spacing: { after, line: 276 },
               indent: place.quotes || marker ? { left: indentOf(inner), hanging: marker ? 280 : 220 } : undefined,

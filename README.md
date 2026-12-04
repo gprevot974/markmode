@@ -636,6 +636,7 @@ How markdown turns into styled Word elements.
 | `subtitle` | `true` | The first `##` after the title is a subtitle under it, not a section. A document turns it off with `subtitle: false` in its front matter |
 | `bold-labels` | `true` | Bold opening a paragraph, list item or table row is a label, in colors.label; bold elsewhere stays colors.text |
 | `metadata-blocks` | `true` | A paragraph whose every line is `**Label:** value` keeps its lines, smaller and in colors.muted |
+| `line-blocks` | `true` | A paragraph of short lines, such as an address or a sign-off, keeps its line breaks; other paragraphs join their lines, as markdown does, so hard-wrapped text flows |
 | `total-rows` | `"Total"` | Table rows holding bold text that starts with this word are total rows; empty for none |
 | `table-bands` | `true` | Every other body row of a table gets colors.table-band |
 | `heading-rules` | `true` | A line under `##` headings, in colors.rule |

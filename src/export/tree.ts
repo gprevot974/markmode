@@ -81,3 +81,17 @@ export function tableAligns(table: SyntaxNode, text: string): ("" | "center" | "
     .split("|")
     .map((c) => (/^\s*:-+:\s*$/.test(c) ? "center" : /-:\s*$/.test(c) ? "right" : ""));
 }
+
+/** Lines shorter than this, but for a paragraph's last, are short (see `isLineBlock`). */
+const SHORT_LINE = 50;
+
+/**
+ * Whether a paragraph's source is a block of short lines, such as an address
+ * or a sign-off, whose line breaks the exports keep (rules.line-blocks).
+ * Markdown joins a paragraph's lines, which suits hard-wrapped prose
+ * (`:reflow`): there every line but the last runs close to the wrap width.
+ */
+export function isLineBlock(source: string): boolean {
+  const lines = source.split("\n");
+  return lines.length > 1 && lines.slice(0, -1).every((l) => l.trim().length < SHORT_LINE);
+}

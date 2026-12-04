@@ -18,7 +18,7 @@ import { diagramKey, mermaidSource } from "../preview/mermaid.ts";
 import { slug } from "../links.ts";
 import { imageType } from "../images.ts";
 import { defaultStyle, type ExportStyle } from "./style.ts";
-import { between, definitions, exportParser, linkParts as partsOf, rowCells, tableAligns } from "./tree.ts";
+import { between, definitions, exportParser, isLineBlock, linkParts as partsOf, rowCells, tableAligns } from "./tree.ts";
 
 const escape = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
@@ -89,6 +89,15 @@ export function markdownToHtml(src: string, style: ExportStyle = defaultStyle(),
   }
 
   const linkParts = (node: SyntaxNode) => partsOf(node, text, references);
+
+  /** Inline HTML with each line break kept as a `<br>`, hard breaks not doubled. */
+  const lineBreaks = (html: string) => html.replace(/(?:<br>)?\n/g, "<br>\n");
+
+  /** A paragraph's content: a block of short lines keeps its line breaks (rules.line-blocks). */
+  const paragraphText = (node: SyntaxNode) => {
+    const html = inline(node);
+    return rule("line-blocks") && isLineBlock(slice(node.from, node.to)) ? lineBreaks(html) : html;
+  };
 
   function inlineNode(node: SyntaxNode): string {
     switch (node.name) {
@@ -220,9 +229,9 @@ export function markdownToHtml(src: string, style: ExportStyle = defaultStyle(),
         // A metadata block: every line "**Label:** value", kept line by line.
         const source = slice(node.from, node.to).split("\n");
         if (rule("metadata-blocks") && source.length > 1 && source.every((l) => /^\s*\*\*[^*]+:\*\*/.test(l))) {
-          return `<p class="meta">${inline(node).replace(/\n/g, "<br>\n")}</p>\n`;
+          return `<p class="meta">${lineBreaks(inline(node))}</p>\n`;
         }
-        return `<p>${inline(node)}</p>\n`;
+        return `<p>${paragraphText(node)}</p>\n`;
       }
       case "Blockquote":
         return `<blockquote>\n${blocks(node)}</blockquote>\n`;
@@ -245,7 +254,7 @@ export function markdownToHtml(src: string, style: ExportStyle = defaultStyle(),
             task = ` class="task${done ? " done" : ""}"`;
             // A drawn box rather than a disabled checkbox, which browsers gray out.
             parts.push(`<span class="box" role="img" aria-label="${done ? "done" : "to do"}"></span>${inline(child, marker?.to ?? child.from, child.to).trim()}`);
-          } else if (child.name === "Paragraph") parts.push(inline(child));
+          } else if (child.name === "Paragraph") parts.push(paragraphText(child));
           else parts.push(block(child));
         }
         return `<li${task}>${parts.join("\n")}</li>\n`;

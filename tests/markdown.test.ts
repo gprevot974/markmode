@@ -201,6 +201,26 @@ describe("docx blocks", () => {
     expect((await documentXml(md, new Map([["c.svg", svg]]))).xml).toContain("[Chart]");
   });
 
+  it("keeps the line breaks of a block of short lines, and flows hard-wrapped prose", async () => {
+    const wrapped =
+      "Hard-wrapped prose runs close to the wrap width on every line but its\nlast one, so its lines join into one paragraph as markdown has it.";
+    const md = `Jane Doe\n1 Main Street, Basel\nTel: +41 00 000 00 00\n\n${wrapped}\n\nSincerely,\nJane Doe\\\nAfter a hard break\n`;
+    const xml = (await documentXml(md)).xml.replace(/<w:rPr>.*?<\/w:rPr>/g, "");
+    expect(xml).toContain('Jane Doe</w:t></w:r><w:r><w:br/><w:t xml:space="preserve"></w:t></w:r><w:r><w:t xml:space="preserve">1 Main Street, Basel');
+    expect(xml).toContain("its last one");
+    // A hard break in a block of short lines is still one break.
+    expect(xml.match(/<w:br\/>/g)).toHaveLength(4);
+    const html = markdownToHtml(md);
+    expect(html).toContain("<p>Jane Doe<br>\n1 Main Street, Basel<br>\nTel: +41 00 000 00 00</p>");
+    expect(html).toContain("<p>Sincerely,<br>\nJane Doe<br>\nAfter a hard break</p>");
+    expect(html).not.toContain("its<br>");
+    // The style can turn it off.
+    const off = { ...defaultStyle(), "rules.line-blocks": false };
+    expect(markdownToHtml(md, off)).toContain("<p>Jane Doe\n1 Main Street, Basel");
+    const zip = await JSZip.loadAsync(await Packer.toBuffer(buildDocument(md, off)));
+    expect(await zip.file("word/document.xml")!.async("string")).toContain("Jane Doe 1 Main Street, Basel");
+  });
+
   it("puts a space after a footnote's number", async () => {
     const zip = await JSZip.loadAsync(await Packer.toBuffer(buildDocument("Text.[^a]\n\n[^a]: The note.\n")));
     expect(await zip.file("word/footnotes.xml")!.async("string")).toMatch(/<w:footnoteRef\/><\/w:r><w:r>.*?<w:t xml:space="preserve"> <\/w:t>/);
