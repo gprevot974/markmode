@@ -118,7 +118,8 @@ export default async function ({ page, type, press, ev, check }: Harness) {
   await type(":");
   await type("export-docx");
   await press("Enter");
-  await page.waitForFunction(() => /export|error|fail/i.test(document.getElementById("message")!.textContent!), null, { timeout: 15000 }).catch(() => {});
+  // The message names the file: an earlier export's message may still be showing.
+  await page.waitForFunction(() => /pics\.docx|error|fail/i.test(document.getElementById("message")!.textContent!), null, { timeout: 15000 }).catch(() => {});
   const exported = await ev(() => document.getElementById("message")!.textContent!);
   const media = await ev(() => {
     const bytes = (window as unknown as { written?: Record<string, Uint8Array> }).written?.["/notes/pics.docx"];
@@ -183,7 +184,7 @@ export default async function ({ page, type, press, ev, check }: Harness) {
   await type(":");
   await type("export-html");
   await press("Enter");
-  await page.waitForTimeout(500);
+  await page.waitForFunction(() => document.getElementById("message")!.textContent!.includes("math.html"), null, { timeout: 15000 });
   const html = await ev(() => backend.readText("/notes/math.html").then((f: { text: string }) => f.text).catch(() => ""));
   check(":export-html writes the page, math as MathML", html.startsWith("<!doctype html>") && html.includes("<math"), html.slice(0, 80));
 
@@ -218,7 +219,8 @@ export default async function ({ page, type, press, ev, check }: Harness) {
   await type(":");
   await type("export-html");
   await press("Enter");
-  await page.waitForFunction(() => document.getElementById("message")!.textContent!.startsWith("exported"), null, { timeout: 15000 });
+  // Not just "exported": math.html's message is still showing until this one replaces it.
+  await page.waitForFunction(() => document.getElementById("message")!.textContent!.includes("diagram.html"), null, { timeout: 15000 });
   const page2 = await ev(() => backend.readText("/notes/diagram.html").then((f: { text: string }) => f.text).catch(() => ""));
   check(":export-html draws the diagram, keeps the bad one as code", page2.split('<div class="diagram">').length === 2 && page2.includes('class="language-mermaid"'), page2.length);
   await type(":");
