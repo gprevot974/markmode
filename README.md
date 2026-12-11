@@ -268,6 +268,11 @@ Then, as with Helix's diff gutter:
   `space g A` / `space g R` decide on all of them. The Accept and Reject buttons
   in the margin beside each change do the same, and so do `:accept-all-changes`,
   `:reject-all-changes` and Helix's `:reset-diff-change` (`:diffget`).
+- `space g y` / `space g n` accept / reject only the edits under the
+  selections: each word or sentence the highlight marks within a change. The
+  rest of the change stays under review, so a change that groups several
+  paragraphs can be decided one piece at a time before the remainder is
+  accepted or rejected whole.
 - `space d` lists the changes with a preview of each; moving through the list
   scrolls to it, Enter selects it, Escape goes back. `Alt-a` accepts the selected
   change and `Alt-r` rejects it, and the list stays open on the next one.

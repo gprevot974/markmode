@@ -203,6 +203,9 @@ export const normalKeys: KeyTrie = {
       r: "reject_change",
       A: "accept_all_changes",
       R: "reject_all_changes",
+      // Single edits within a change, as `git add -p` asks y or n.
+      y: "accept_edit",
+      n: "reject_edit",
     },
     w: windowKeys,
     y: "yank_to_clipboard",

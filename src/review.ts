@@ -3,8 +3,10 @@
 // shown inline against the text from before: added text is highlighted, and
 // removed text is struck out above it. Accepting a change keeps it and drops
 // its highlight. Rejecting it brings the old text back, which `:w` then writes
-// to the file. Edits typed during a review are taken as they are, without
-// being shown as changes. The review ends once no change is left.
+// to the file. A change can also be decided one edit at a time (a word
+// replaced, a sentence added), the rest of it staying under review. Edits
+// typed during a review are taken as they are, without being shown as
+// changes. The review ends once no change is left.
 //
 // The view is @codemirror/merge's unified merge view (with the prose diff of
 // diff.ts), comparing the document with the "original", the text from before
@@ -188,6 +190,64 @@ export function reject(view: EditorView, chunks: readonly Chunk[]) {
   });
 }
 
+/**
+ * One edit inside a change, in positions of the original (A) and the document
+ * (B): a piece the inline highlight marks, such as a word replaced. A change
+ * spanning paragraphs holds many.
+ */
+export interface Edit {
+  fromA: number;
+  toA: number;
+  fromB: number;
+  toB: number;
+}
+
+/** The edits of the changes still to review, in document order. */
+export const editsOf = (state: EditorState): Edit[] =>
+  changesOf(state).flatMap((chunk) =>
+    chunk.changes.map((c) => ({
+      fromA: chunk.fromA + c.fromA,
+      toA: chunk.fromA + c.toA,
+      fromB: chunk.fromB + c.fromB,
+      toB: chunk.fromB + c.toB,
+    })),
+  );
+
+/** Keeps edits within changes; what is left of their changes stays under review. */
+export function acceptEdits(view: EditorView, edits: readonly Edit[]) {
+  if (!edits.length) return;
+  const { state } = view;
+  const original = getOriginalDoc(state);
+  const changes = ChangeSet.of(
+    edits.map((e) => ({ from: e.fromA, to: e.toA, insert: state.sliceDoc(e.fromB, e.toB) })),
+    original.length,
+  );
+  view.dispatch({ effects: updateOriginalDoc.of({ doc: changes.apply(original), changes }), userEvent: "accept" });
+}
+
+/** Brings back the original text of edits within changes. */
+export function rejectEdits(view: EditorView, edits: readonly Edit[]) {
+  if (!edits.length) return;
+  const original = getOriginalDoc(view.state);
+  view.dispatch({
+    changes: edits.map((e) => ({ from: e.fromB, to: e.toB, insert: original.sliceString(e.fromA, e.toA) })),
+    effects: asChange.of(null),
+    annotations: isolateHistory.of("full"),
+    userEvent: "revert",
+  });
+}
+
+/**
+ * The edits touching a selection. A one-character selection is the cursor,
+ * and a removal (which takes no room in the document) is under the cursor
+ * when the cursor is on the character right after the removed text.
+ */
+export function editsAtSelection(state: EditorState): Edit[] {
+  return editsOf(state).filter((e) =>
+    state.selection.ranges.some((r) => e.fromB < Math.max(r.to, r.from + 1) && Math.max(e.toB, e.fromB + 1) > r.from),
+  );
+}
+
 /** The changes touching a selection; a one-character selection is the cursor. */
 function changesAtSelection(state: EditorState): Chunk[] {
   return changesOf(state).filter((c) =>
@@ -238,6 +298,21 @@ function decide(how: "accept" | "reject", all: boolean): Command {
   };
 }
 
+const plural = (n: number, word: string) => `${n} ${word}${n > 1 ? "s" : ""}`;
+
+/** Decides on single edits within changes, leaving the rest of each change under review. */
+function decideEdits(how: "accept" | "reject"): Command {
+  return ({ view, host }) => {
+    if (!reviewing(view.state)) return host.message(NO_REVIEW);
+    const edits = editsAtSelection(view.state);
+    if (!edits.length) return host.message("no edit under the cursor");
+    (how === "accept" ? acceptEdits : rejectEdits)(view, edits);
+    const left = changesOf(view.state).length;
+    const done = `${how === "accept" ? "accepted" : "rejected"} ${plural(edits.length, "edit")}`;
+    host.message(left ? `${done}, ${plural(left, "change")} left` : `${done}, review done${how === "reject" ? " (:w to write it)" : ""}`);
+  };
+}
+
 export const reviewCommands: Record<string, Command> = {
   goto_next_change: gotoChange("next"),
   goto_prev_change: gotoChange("prev"),
@@ -247,6 +322,8 @@ export const reviewCommands: Record<string, Command> = {
   reject_change: decide("reject", false),
   accept_all_changes: decide("accept", true),
   reject_all_changes: decide("reject", true),
+  accept_edit: decideEdits("accept"),
+  reject_edit: decideEdits("reject"),
 };
 
 // ── The changes picker ───────────────────────────────────────────────────────

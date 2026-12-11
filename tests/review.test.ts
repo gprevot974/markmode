@@ -1,10 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { EditorState, Text } from "@codemirror/state";
+import { EditorSelection, EditorState, Text, type TransactionSpec } from "@codemirror/state";
+import type { EditorView } from "@codemirror/view";
 import { Chunk } from "@codemirror/merge";
 import { lineMatches, pairSimilarLines, proseDiff } from "../src/diff.ts";
 import { findMarkup, noteMarkup, stripComments } from "../src/criticmarkup.ts";
 import { diffPreview } from "../src/history.ts";
-import { changeEntries, changePreview, reviewSlot } from "../src/review.ts";
+import { acceptEdits, changeEntries, changePreview, changesOf, editsAtSelection, originalOf, rejectEdits, reviewSlot } from "../src/review.ts";
 
 /** Applies a diff to `a`, checking that the text between changes is equal on both sides. */
 function apply(a: string, b: string): string {
@@ -128,5 +129,59 @@ describe("changes picker", () => {
     expect(p.classes).toEqual(["pk-skip", "", "", "", "pk-del", "", "", "", "pk-skip"]);
     expect(p.line).toBe(5);
     expect(changePreview(state, changed).classes).toContain("pk-add");
+  });
+});
+
+describe("single edits", () => {
+  // Edits in consecutive paragraphs: the library groups them into one change.
+  const original = "One red fish.\n\nTwo blue fish.\n\nThree fish.\n";
+  const now = "One green fish.\n\nTwo blue whales.\n\nThree fish.\n";
+  const at = (pos: number) => {
+    let state = EditorState.create({ doc: now, extensions: reviewSlot(Text.of(original.split("\n"))), selection: EditorSelection.single(pos, pos + 1) });
+    const view = {
+      get state() {
+        return state;
+      },
+      dispatch: (spec: TransactionSpec) => (state = state.update(spec).state),
+    } as unknown as EditorView;
+    return view;
+  };
+  const left = (view: EditorView) => changesOf(view.state).length;
+
+  it("are one change of several edits", () => {
+    expect(left(at(0))).toBe(1);
+    expect(changesOf(at(0).state)[0].changes.length).toBe(2);
+  });
+
+  it("finds only the edit under the cursor", () => {
+    const view = at(now.indexOf("green") + 2);
+    const edits = editsAtSelection(view.state);
+    expect(edits.map((e) => view.state.sliceDoc(e.fromB, e.toB))).toEqual(["green"]);
+    expect(editsAtSelection(at(now.indexOf("Three")).state)).toEqual([]);
+  });
+
+  it("accepts one edit, leaving the other under review", () => {
+    const view = at(now.indexOf("green"));
+    acceptEdits(view, editsAtSelection(view.state));
+    expect(view.state.doc.toString()).toBe(now);
+    expect(originalOf(view.state).toString()).toBe("One green fish.\n\nTwo blue fish.\n\nThree fish.\n");
+    expect(left(view)).toBe(1);
+    expect(changesOf(view.state)[0].changes.length).toBe(1);
+  });
+
+  it("rejects one edit, leaving the other under review", () => {
+    const view = at(now.indexOf("whales"));
+    rejectEdits(view, editsAtSelection(view.state));
+    expect(view.state.doc.toString()).toBe("One green fish.\n\nTwo blue fish.\n\nThree fish.\n");
+    expect(originalOf(view.state).toString()).toBe(original);
+    expect(left(view)).toBe(1);
+  });
+
+  it("takes every edit a selection covers", () => {
+    const view = at(0);
+    view.dispatch({ selection: EditorSelection.single(0, now.length) });
+    expect(editsAtSelection(view.state).length).toBe(2);
+    acceptEdits(view, editsAtSelection(view.state));
+    expect(left(view)).toBe(0);
   });
 });

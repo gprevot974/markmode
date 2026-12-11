@@ -114,6 +114,8 @@ export const commandDocs: Record<string, string> = {
   reject_change: "Reject the changes under the selections",
   accept_all_changes: "Accept all changes",
   reject_all_changes: "Reject all changes",
+  accept_edit: "Accept the edits under the selections, not their whole changes",
+  reject_edit: "Reject the edits under the selections, not their whole changes",
   add_comment: "Comment on the selection, or at the end of the line",
   remove_comment: "Remove the comments under the selections",
   goto_next_comment: "Goto next comment",

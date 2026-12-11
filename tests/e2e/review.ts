@@ -112,6 +112,23 @@ export default async function ({ page, type, press, ev, check, restart }: Harnes
   check("keeping both choices and edits", (await text()).startsWith("# Draft More.") && (await text()).includes("Second paragraph will change.") && (await text()).endsWith("A new closing paragraph.\n"), await text());
   await run("w");
 
+  // Edits in consecutive paragraphs make one change, decided here one edit at a time.
+  await outside((await text()).replace("First paragraph stays.", "First paragraph remains.").replace("will change.", "will shift."));
+  check("edits in consecutive paragraphs are one change", (await message()).includes("1 change to review"), await message());
+  await type("/remains");
+  await press("Enter");
+  await type(" gn");
+  check(
+    "space g n rejects only the edit under the selection",
+    (await text()).includes("First paragraph stays.") && (await text()).includes("will shift.") && (await message()) === "rejected 1 edit, 1 change left",
+    await message(),
+  );
+  await type("/shift");
+  await press("Enter");
+  await type(" gy");
+  check("space g y accepts the one left, which ends the review", (await message()) === "accepted 1 edit, review done" && (await text()).includes("will shift."), await message());
+  await run("w");
+
   // Two windows on the file both review; deciding in one decides in both.
   await run("vsplit");
   const saved = await text();
