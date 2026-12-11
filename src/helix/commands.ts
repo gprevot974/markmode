@@ -825,7 +825,8 @@ const surroundDelete: Command = (ctx) =>
     for (const r of view.state.selection.ranges) {
       const pair = findEnclosingPair(text, cursor(text, toRange(r)), ch);
       if (!pair) return host.message(`no surrounding ${ch}`, "error");
-      changes.push({ from: pair[0], to: pair[0] + 1 }, { from: pair[1], to: pair[1] + 1 });
+      const [open, close, size] = pair;
+      changes.push({ from: open, to: open + size }, { from: close, to: close + size });
     }
     applyChanges(view, changes);
   });
@@ -840,9 +841,12 @@ const surroundReplace: Command = (ctx) =>
       for (const r of view.state.selection.ranges) {
         const pair = findEnclosingPair(text, cursor(text, toRange(r)), from);
         if (!pair) return host.message(`no surrounding ${from}`, "error");
+        const [at, end, size] = pair;
+        // `mr*_` turns `**bold**` into `__bold__`; brackets stay single.
+        const n = open === close ? size : 1;
         changes.push(
-          { from: pair[0], to: pair[0] + 1, insert: open },
-          { from: pair[1], to: pair[1] + 1, insert: close },
+          { from: at, to: at + size, insert: open.repeat(n) },
+          { from: end, to: end + size, insert: close.repeat(n) },
         );
       }
       applyChanges(view, changes);

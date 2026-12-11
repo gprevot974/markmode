@@ -111,6 +111,28 @@ describe("text objects", () => {
     expect(sel(text, pairObject(text, point(text, 8), "*", false))).toBe("emphasized");
   });
 
+  it("mi* and mi_ for bold, and emphasis within it", () => {
+    const text = "a **bold *and* more** b __under__ c ***both*** d";
+    const at = (s: string) => point(text, text.indexOf(s) + 1);
+    expect(sel(text, pairObject(text, at("bold"), "*", false))).toBe("bold *and* more");
+    expect(sel(text, pairObject(text, at("bold"), "*", true))).toBe("**bold *and* more**");
+    expect(sel(text, pairObject(text, at("and"), "*", false))).toBe("and");
+    expect(sel(text, pairObject(text, at("more"), "*", false))).toBe("bold *and* more");
+    expect(sel(text, pairObject(text, at("under"), "_", false))).toBe("under");
+    expect(sel(text, pairObject(text, at("under"), "_", true))).toBe("__under__");
+    expect(sel(text, pairObject(text, at("both"), "*", true))).toBe("***both***");
+    // Standing on a delimiter counts as inside its pair.
+    expect(sel(text, pairObject(text, point(text, text.indexOf("**")), "*", false))).toBe("bold *and* more");
+    // Outside any pair, the selection stays.
+    expect(sel(text, pairObject(text, point(text, 0), "*", false))).toBe("a");
+  });
+
+  it("mi* passes over a list bullet", () => {
+    const text = "* item with *stress* here";
+    expect(sel(text, pairObject(text, point(text, text.indexOf("stress")), "*", false))).toBe("stress");
+    expect(sel(text, pairObject(text, point(text, text.indexOf("item")), "*", false))).toBe("i");
+  });
+
   it("mim picks the closest pair of any kind", () => {
     const text = '[x "y z" w]';
     expect(sel(text, pairObject(text, point(text, 5), "m", false))).toBe("y z");

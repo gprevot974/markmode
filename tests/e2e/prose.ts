@@ -32,6 +32,40 @@ export default async function (t: Harness) {
   await tables(t);
   await fences(t);
   await directives(t);
+  await emphasis(t);
+}
+
+// mi, ma, md and mr with Markdown's bold as well as its emphasis.
+async function emphasis({ type, press, ev, check }: Harness) {
+  await ev(async () => {
+    await backend.writeText("/notes/emphasis.md", "Some **bold *and* more** and __under__ here.\n");
+    await app.openPath("/notes/emphasis.md");
+  });
+  const text = () => ev(() => app.view.state.doc.toString() as string);
+  const selected = () =>
+    ev(() => {
+      const r = app.view.state.selection.main;
+      return app.view.state.sliceDoc(r.from, r.to) as string;
+    });
+  const find = async (word: string) => {
+    await type("gg");
+    await type(`/${word}`);
+    await press("Enter");
+  };
+  await find("bold");
+  await type("mi*");
+  check("mi* selects inside bold", (await selected()) === "bold *and* more", await selected());
+  await find("and");
+  await type("ma*");
+  check("ma* on emphasis within bold selects just the emphasis", (await selected()) === "*and*", await selected());
+  await find("under");
+  await type("mi_");
+  check("mi_ selects inside __bold__", (await selected()) === "under", await selected());
+  await type("mr_*");
+  check("mr_* turns __ into **", (await text()).includes("**under**"), await text());
+  await find("more");
+  await type("md*");
+  check("md* takes both ** away", (await text()).startsWith("Some bold *and* more and"), await text());
 }
 
 async function directives({ page, type, press, ev, check }: Harness) {

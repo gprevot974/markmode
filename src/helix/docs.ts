@@ -182,5 +182,5 @@ export const textObjectInfo: [string, string][] = [
   ["m", "Closest surrounding pair"],
   ["( [ { <", "Brackets"],
   ["\" ' `", "Quotes"],
-  ["* _", "Emphasis (any other char pairs with itself)"],
+  ["* _", "Emphasis or bold (any other char pairs with itself)"],
 ];
